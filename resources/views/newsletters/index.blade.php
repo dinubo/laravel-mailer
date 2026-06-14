@@ -21,6 +21,30 @@
             </a>
         </h2>
 
+        <form method="GET" class="js-filter-form form-inline mb-3">
+            @foreach (['sort', 'dir', 'from', 'to'] as $param)
+                @if (request($param) !== null)
+                    <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
+                @endif
+            @endforeach
+
+            @foreach ($availableFilters as $key => $options)
+                <div class="form-group mr-3 mb-2">
+                    <label class="mr-2 mb-0" for="filter-{{ $key }}">{{ ucfirst($key) }}</label>
+                    <select id="filter-{{ $key }}" name="{{ $key }}" class="custom-select" onchange="this.form.submit()">
+                        <option value="">-</option>
+                        @foreach ($options as $value => $label)
+                            <option value="{{ $value }}" @selected($filters[$key] === (string) $value)>
+                                {{ $label }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endforeach
+
+            <noscript><button type="submit" class="btn btn-primary mb-2">Filter</button></noscript>
+        </form>
+
         <div class="js-pagination">{{ $newsletters->links() }}</div>
 
         <table class="table">

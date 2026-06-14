@@ -28,22 +28,51 @@ class NewsletterController extends Controller
             'status' => 'is_active',
         ];
 
+        $availableFilters = [
+            'status' => ['active' => 'Active', 'inactive' => 'Inactive'],
+            'segment' => $this->options('segment', Mailer::getSegments()->pluck('name', 'value')->all()),
+            'event' => $this->options('event', Mailer::getEvents()->pluck('name', 'value')->all()),
+            'category' => $this->options('category'),
+        ];
+
         $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'sort' => ['nullable', Rule::in(array_keys($sortable))],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
+            'status' => ['nullable', Rule::in(array_keys($availableFilters['status']))],
+            'segment' => ['nullable', Rule::in(array_keys($availableFilters['segment']))],
+            'event' => ['nullable', Rule::in(array_keys($availableFilters['event']))],
+            'category' => ['nullable', Rule::in(array_keys($availableFilters['category']))],
         ]);
 
         $sort = $this->preference($request, 'sort', array_keys($sortable)) ?? 'category';
         $dir = $this->preference($request, 'dir', ['asc', 'desc']) ?? 'asc';
 
-        $newsletters = Newsletter::orderBy($sortable[$sort], $dir)
+        $filters = [];
+        foreach ($availableFilters as $key => $options) {
+            $filters[$key] = $this->preference($request, $key, array_keys($options));
+        }
+
+        $newsletters = Newsletter::query()
+            ->when($filters['status'], function ($query) use ($filters) {
+                $query->where('is_active', $filters['status'] === 'active');
+            })
+            ->when($filters['segment'], function ($query) use ($filters) {
+                $query->where('segment', $filters['segment']);
+            })
+            ->when($filters['event'], function ($query) use ($filters) {
+                $query->where('event', $filters['event']);
+            })
+            ->when($filters['category'], function ($query) use ($filters) {
+                $query->where('category', $filters['category']);
+            })
+            ->orderBy($sortable[$sort], $dir)
             ->orderBy('id')
             ->paginate(25)
             ->withQueryString();
 
-        return view('mailer::newsletters.index', compact('newsletters', 'sort', 'dir'));
+        return view('mailer::newsletters.index', compact('newsletters', 'sort', 'dir', 'availableFilters', 'filters'));
     }
 
     /**
@@ -51,7 +80,7 @@ class NewsletterController extends Controller
      */
     private function preference(Request $request, string $param, array $allowed): ?string
     {
-        if ($request->filled($param)) {
+        if ($request->has($param)) {
             $value = $request->query($param);
             session(["mailer.$param" => $value]);
 
@@ -61,6 +90,21 @@ class NewsletterController extends Controller
         $value = session("mailer.$param");
 
         return in_array($value, $allowed, true) ? $value : null;
+    }
+
+    /**
+     * @param array<string, string> $labels
+     * @return array<string, string> distinct column values mapped to display labels
+     */
+    private function options(string $column, array $labels = []): array
+    {
+        return Newsletter::query()
+            ->whereNotNull($column)
+            ->distinct()
+            ->orderBy($column)
+            ->pluck($column)
+            ->mapWithKeys(fn ($value) => [$value => $labels[$value] ?? $value])
+            ->all();
     }
 
     /**

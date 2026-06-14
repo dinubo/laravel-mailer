@@ -188,6 +188,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 link.href = url.toString();
             } catch (e) {}
         });
+
+        var form = document.querySelector('.js-filter-form');
+        if (form) {
+            [['from', from], ['to', to]].forEach(function (pair) {
+                var input = form.querySelector('input[name="' + pair[0] + '"]');
+                if (! input) {
+                    input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = pair[0];
+                    form.appendChild(input);
+                }
+                input.value = pair[1];
+            });
+        }
     }
 
     if (rangeInput && window.flatpickr) {
