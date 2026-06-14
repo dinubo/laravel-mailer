@@ -21,8 +21,8 @@
             </a>
         </h2>
 
-        <form method="GET" class="js-filter-form form-inline mb-3">
-            @foreach (['sort', 'dir', 'from', 'to'] as $param)
+        <form method="GET" class="js-range-form form-inline mb-3">
+            @foreach (['sort', 'dir', 'from', 'to', 'per_page'] as $param)
                 @if (request($param) !== null)
                     <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
                 @endif
@@ -90,7 +90,26 @@
             </tbody>
         </table>
 
-        <div class="js-pagination">{{ $newsletters->links() }}</div>
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="js-pagination">{{ $newsletters->links() }}</div>
+
+            <form method="GET" class="js-range-form form-inline">
+                @foreach (['sort', 'dir', 'from', 'to'] as $param)
+                    @if (request($param) !== null)
+                        <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
+                    @endif
+                @endforeach
+
+                <div class="form-group">
+                    <label class="mr-2 mb-0" for="per_page">Per page</label>
+                    <select id="per_page" name="per_page" class="custom-select" onchange="this.form.submit()">
+                        @foreach ($perPageOptions as $option)
+                            <option value="{{ $option }}" @selected($perPage === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </form>
+        </div>
 
     </div>
 

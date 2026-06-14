@@ -35,11 +35,14 @@ class NewsletterController extends Controller
             'category' => $this->options('category'),
         ];
 
+        $perPageOptions = [10, 25, 50, 100, 500];
+
         $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'sort' => ['nullable', Rule::in(array_keys($sortable))],
             'dir' => ['nullable', Rule::in(['asc', 'desc'])],
+            'per_page' => ['nullable', Rule::in($perPageOptions)],
             'status' => ['nullable', Rule::in(array_keys($availableFilters['status']))],
             'segment' => ['nullable', Rule::in(array_keys($availableFilters['segment']))],
             'event' => ['nullable', Rule::in(array_keys($availableFilters['event']))],
@@ -48,6 +51,7 @@ class NewsletterController extends Controller
 
         $sort = $this->preference($request, 'sort', array_keys($sortable)) ?? 'category';
         $dir = $this->preference($request, 'dir', ['asc', 'desc']) ?? 'asc';
+        $perPage = (int) ($this->preference($request, 'per_page', array_map('strval', $perPageOptions)) ?? 25);
 
         $filters = [];
         foreach ($availableFilters as $key => $options) {
@@ -69,10 +73,10 @@ class NewsletterController extends Controller
             })
             ->orderBy($sortable[$sort], $dir)
             ->orderBy('id')
-            ->paginate(25)
+            ->paginate($perPage)
             ->withQueryString();
 
-        return view('mailer::newsletters.index', compact('newsletters', 'sort', 'dir', 'availableFilters', 'filters'));
+        return view('mailer::newsletters.index', compact('newsletters', 'sort', 'dir', 'perPage', 'perPageOptions', 'availableFilters', 'filters'));
     }
 
     /**

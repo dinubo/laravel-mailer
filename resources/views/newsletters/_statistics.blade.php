@@ -189,8 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } catch (e) {}
         });
 
-        var form = document.querySelector('.js-filter-form');
-        if (form) {
+        document.querySelectorAll('.js-range-form').forEach(function (form) {
             [['from', from], ['to', to]].forEach(function (pair) {
                 var input = form.querySelector('input[name="' + pair[0] + '"]');
                 if (! input) {
@@ -201,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 input.value = pair[1];
             });
-        }
+        });
     }
 
     if (rangeInput && window.flatpickr) {
