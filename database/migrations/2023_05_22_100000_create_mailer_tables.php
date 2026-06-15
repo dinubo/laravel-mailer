@@ -34,6 +34,7 @@ return new class extends Migration {
             $table->nullableMorphs('receivable');
             $table->nullableMorphs('mailable');
             $table->string('category')->nullable()->index();
+            $table->boolean('is_transactional')->default(true)->index();
             $table->text('subject');
             $table->text('body')->nullable();
             $table->json('links')->nullable();

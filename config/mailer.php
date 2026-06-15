@@ -27,6 +27,8 @@ return [
 
         'enable_open_tracking' => false,
 
+        'enable_utm' => false,
+
     ],
 
     'communication' => [
@@ -36,6 +38,16 @@ return [
         'enable_click_tracking' => true,
 
         'enable_open_tracking' => true,
+
+        'enable_utm' => true,
+
+    ],
+
+    'utm' => [
+
+        'source' => env('MAILER_UTM_SOURCE', 'newsletter'),
+
+        'medium' => env('MAILER_UTM_MEDIUM', 'email'),
 
     ],
 

@@ -17,12 +17,14 @@ class Message extends Model
 
     protected $fillable = [
         'category',
+        'is_transactional',
         'subject',
         'body',
         'message_id',
     ];
 
     protected $casts = [
+        'is_transactional' => 'boolean',
         'links' => 'array',
         'schedule_for' => 'datetime',
         'send_at' => 'datetime',
@@ -57,6 +59,33 @@ class Message extends Model
     public function refId(): string
     {
         return Mailer::toPlainId($this->uuid);
+    }
+
+    public function utmUrl(string $url): string
+    {
+        $type = $this->is_transactional ? 'transactional' : 'communication';
+
+        if (! config('mailer.' . $type . '.enable_utm') || ! preg_match('#^https?://#i', $url)) {
+            return $url;
+        }
+
+        $campaign = $this->category ?: ($this->mailable ? 'newsletter-' . $this->mailable->getKey() : null);
+
+        $params = array_filter([
+            'utm_source' => config('mailer.utm.source'),
+            'utm_medium' => config('mailer.utm.medium'),
+            'utm_campaign' => $campaign,
+            'utm_content' => $this->mailable ? 'newsletter-' . $this->mailable->getKey() : null,
+            'uid' => $this->contact?->uuid,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        [$base, $fragment] = array_pad(explode('#', $url, 2), 2, null);
+
+        parse_str(parse_url($base, PHP_URL_QUERY) ?? '', $existing);
+
+        $query = http_build_query($existing + $params);
+
+        return strtok($base, '?') . ($query ? '?' . $query : '') . ($fragment !== null ? '#' . $fragment : '');
     }
 
     public function setReceivable(?Model $receivable)

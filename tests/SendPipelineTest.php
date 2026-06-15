@@ -62,4 +62,31 @@ class SendPipelineTest extends TestCase
             'click tracking should capture the body link',
         );
     }
+
+    public function test_non_http_links_are_not_click_tracked(): void
+    {
+        config(['mail.default' => 'array']);
+
+        $recipient = Recipient::create([
+            'email' => 'ada@example.com',
+            'name' => 'Ada',
+        ]);
+
+        $newsletter = Newsletter::create([
+            'subject' => 'Hi',
+            'body' => 'Visit [promo](https://example.com/promo) or [mail us](mailto:hi@example.com)',
+            'category' => 'communication',
+            'after_sec' => 0,
+        ]);
+
+        $message = $newsletter->message($recipient);
+        $message->save();
+
+        Mail::send(new NewsletterMail($message, []));
+
+        $links = array_values($message->refresh()->links ?? []);
+
+        $this->assertContains('https://example.com/promo', $links);
+        $this->assertNotContains('mailto:hi@example.com', $links);
+    }
 }

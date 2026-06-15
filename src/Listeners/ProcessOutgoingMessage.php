@@ -41,7 +41,7 @@ class ProcessOutgoingMessage
 
         $this->addListUnsubscribe();
 
-        $this->addClickTracking();
+        $this->processLinks();
 
         $this->addUnsubscribeUrl();
 
@@ -112,6 +112,7 @@ class ProcessOutgoingMessage
         $this->message()->fill([
             'subject' => $subject,
             'body' => $raw,
+            'is_transactional' => $this->type === 'transactional',
         ])->save();
     }
 
@@ -267,9 +268,12 @@ class ProcessOutgoingMessage
         $this->mail->text($body, $this->mail->getTextCharset());
     }
 
-    private function addClickTracking()
+    private function processLinks()
     {
-        if (!config('mailer.' . $this->type . '.enable_click_tracking')) {
+        $clickTracking = (bool) config('mailer.' . $this->type . '.enable_click_tracking');
+        $utm = (bool) config('mailer.' . $this->type . '.enable_utm');
+
+        if (!$clickTracking && !$utm) {
             return;
         }
 
@@ -280,45 +284,46 @@ class ProcessOutgoingMessage
                 return;
             }
 
-            $links = [];
-
             $dom = new \DOMDocument;
 
             $dom->loadHTML($html);
 
-            $tags = $dom->getElementsByTagName('a');
+            // Tracking key per original URL, so repeated links share one key.
+            $keys = [];
 
-            foreach ($tags as $tag) {
+            foreach ($dom->getElementsByTagName('a') as $tag) {
                 $href = $tag->getAttribute('href');
 
-                if ($href == '%unsubscribe-link%') {
+                // Only touch real http(s) links — leave mailto:, tel:, anchors and the
+                // unsubscribe placeholder exactly as authored.
+                if ($href === '%unsubscribe-link%' || !preg_match('#^https?://#i', $href)) {
                     continue;
                 }
 
-                $key = null;
+                if ($clickTracking) {
+                    // Point the link at our redirect; the original URL is stored below and
+                    // gets its UTM tags appended when the click is resolved.
+                    $key = $keys[$href] ??= Str::uuid()->toString();
 
-                if (key_exists($href, $links)) {
-                    $key = $links[$href];
+                    $tag->setAttribute('href', route('mailer.click', [
+                        'refId' => $this->refId(),
+                        'key' => Mailer::toPlainId($key),
+                    ]));
+                } else {
+                    // No redirect to carry them, so tag the link itself.
+                    $tag->setAttribute('href', $this->message()->utmUrl($href));
                 }
-
-                if (!$key) {
-                    $key = Str::uuid()->toString();
-
-                    $links[$href] = $key;
-                }
-
-                $url = route('mailer.click', ['refId' => $this->refId(), 'key' => Mailer::toPlainId($key)]);
-
-                $tag->setAttribute('href', $url);
             }
 
-            $this->message()->links = array_flip($links);
+            if ($clickTracking) {
+                // Store as key => original URL, the direction the click controller looks up.
+                $this->message()->links = array_flip($keys);
+            }
 
             $this->mail->html($dom->saveHTML(), $this->mail->getHtmlCharset());
 
         } catch (\Throwable) {
-            // Click tracking is a best-effort enhancement — a parsing failure here
-            // must never block the actual send.
+            // Link processing is best-effort — a parsing failure here must never block the send.
         }
     }
 }

@@ -12,7 +12,7 @@ class NewsletterPreviewController extends Controller
 {
     public function __invoke(Request $request, Newsletter $newsletter)
     {
-        $user = $request->user();
+        $user = $request->user() ?? (config('mailer.recipient_model'))::factory()->create();
 
         $message = $newsletter->message($user);
 

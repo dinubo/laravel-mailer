@@ -24,7 +24,7 @@ class TrackingClickController extends Controller
         $links = $message->links ?? [];
 
         if ($key && key_exists($key, $links)) {
-            $url = $links[$key];
+            $url = $message->utmUrl($links[$key]);
 
             $message->clicked($key);
         } else {
