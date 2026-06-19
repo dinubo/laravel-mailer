@@ -87,6 +87,7 @@ class Newsletter extends Model
         $message = $contact->messages()->make([
             'category' => $this->category,
             'subject' => $this->subject,
+            'is_transactional' => false,
         ]);
 
         $message->mailable()->associate($this);
