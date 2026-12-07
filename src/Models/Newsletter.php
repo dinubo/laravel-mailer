@@ -120,8 +120,23 @@ class Newsletter extends Model
             ->delay($message->schedule_for);
     }
 
+    public function allows(Model $recipient, ?Event $event = null): bool
+    {
+        $filter = Mailer::registeredFilter();
+
+        if ($filter?->query && ! $recipient->newQuery()->whereKey($recipient->getKey())->where(fn (Builder $query) => ($filter->query)($query, $this, $event))->exists()) {
+            return false;
+        }
+
+        return ! $filter?->collection || ($filter->collection)($recipient->newCollection([$recipient]), $this, $event)->isNotEmpty();
+    }
+
     public function scheduleBy(Event $event, Model $recipient, array $args = [])
     {
+        if (! $this->allows($recipient, $event)) {
+            return;
+        }
+
         $scheduleFor = $this->after_sec
             ? now()->addSeconds($this->after_sec)
             : null;

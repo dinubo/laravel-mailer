@@ -70,6 +70,12 @@ class SendNewsletter implements ShouldQueue
 
         $event = $this->event ? (Mailer::registeredEvents()[$this->event] ?? null) : null;
 
+        if (! $this->message->mailable->allows($this->message->receivable, $event)) {
+            $this->message->drop();
+
+            return;
+        }
+
         Mail::send(new Newsletter($this->message, $this->message->mailable->buildPlaceholders($this->message->receivable, $event, $this->args)));
     }
 }

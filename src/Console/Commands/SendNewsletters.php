@@ -106,27 +106,29 @@ class SendNewsletters extends Command
         
         if ($globalFilter?->query) {
             $recipients->where(function(Builder $query) use ($globalFilter, $newsletter) {
-                ($globalFilter->query)($query, $newsletter);
+                ($globalFilter->query)($query, $newsletter, null);
             });
         }
 
         if ($segmentFilter?->query) {
             $recipients->where(function(Builder $query) use ($segmentFilter, $newsletter) {
-                ($segmentFilter->query)($query, $newsletter);
+                ($segmentFilter->query)($query, $newsletter, null);
             });
         }
 
         if ($globalFilter?->collection) {
             $recipients = ($globalFilter->collection)(
                 $recipients instanceof Builder ? $recipients->get() : $recipients,
-                $newsletter
+                $newsletter,
+                null
             );
         }
 
         if ($segmentFilter?->collection) {
             $recipients = ($segmentFilter->collection)(
                 $recipients instanceof Builder ? $recipients->get() : $recipients,
-                $newsletter
+                $newsletter,
+                null
             );
         }
 

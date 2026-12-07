@@ -74,7 +74,7 @@ Mailer::placeholders([
     Placeholder::make('site', 'Acme Inc.'),
 ]);
 
-// Global recipient filter, applied to every send.
+// Global recipient filter, for every newsletter: when queued and again when sent.
 Mailer::filter(Filter::make(
     query: fn (Builder $query, $newsletter) => $query->whereNotNull('email_verified_at'),
 ));
@@ -89,7 +89,30 @@ Mailer::segments([
 ```
 
 A `Filter` may define a `query:` closure (constrains the recipient query) and/or a
-`collection:` closure (post-filters the resulting collection).
+`collection:` closure (post-filters the resulting collection). Both also receive
+the newsletter and the `Event` that queued the mail, or `null` for a segment
+newsletter, so a rule can fit one kind only:
+
+``` php
+use Dinubo\Mailer\Event;
+
+Mailer::filter(Filter::make(
+    query: fn (Builder $query, $newsletter, ?Event $event) => $query->when(
+        ! $event,
+        fn (Builder $query) => $query->where('created_at', '<', now()->subSeconds($newsletter->after_sec)),
+    ),
+));
+```
+
+The global filter applies when the scheduler picks a segment's recipients, when
+an event queues a newsletter (inside the request that calls `Mailer::event`), and
+again when each message is sent: a recipient who no longer passes is dropped (no
+mail, no action, counted as a drop). Outside the scheduler it checks one
+recipient: the `query:` closure runs on that recipient's own model, and the
+`collection:` closure gets a collection holding only that recipient. When a
+message is sent it is already saved and scheduled, so a rule that looks at the
+recipient's pending mail sees it. A segment's own filter applies only when the
+scheduler picks its recipients.
 
 ### Events & actions
 
