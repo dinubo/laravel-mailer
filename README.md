@@ -218,6 +218,22 @@ Add it to your console schedule:
 $schedule->command('mailer:newsletters')->everyFifteenMinutes();
 ```
 
+### Click tracking
+
+When click tracking is on (`mailer.communication.enable_click_tracking`, on by
+default; `mailer.transactional.enable_click_tracking`, off by default), every
+`http(s)` link in a mail's HTML body is replaced by a redirect through
+`mailer.click`, and the original URL is stored in the message's `links` column so
+the redirect can find it. UTM tags are added at click time when `enable_utm` is on.
+
+These URLs are stored in clear for as long as the message row exists, and the
+package never deletes messages. A link that works as a credential, such as a
+signed sign-in link or a password-reset link, can therefore be used by anyone
+holding a copy of the database until it expires. If your mail carries such links,
+either turn click tracking off for that type of mail, or set `links` to null on
+older messages (or delete them) on your own schedule. A click on a link that was
+cleared lands on the home page and still counts as a click.
+
 ## Change log
 
 Please see the [changelog](CHANGELOG.md) for more information on what has changed recently.
