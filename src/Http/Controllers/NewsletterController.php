@@ -4,6 +4,7 @@ namespace Dinubo\Mailer\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Dinubo\Mailer\Http\Requests\NewsletterRequest;
 use Dinubo\Mailer\Mailer;
@@ -37,7 +38,7 @@ class NewsletterController extends Controller
 
         $perPageOptions = [10, 25, 50, 100, 500];
 
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'sort' => ['nullable', Rule::in(array_keys($sortable))],
@@ -48,6 +49,8 @@ class NewsletterController extends Controller
             'event' => ['nullable', Rule::in(array_keys($availableFilters['event']))],
             'category' => ['nullable', Rule::in(array_keys($availableFilters['category']))],
         ]);
+
+        abort_if($validator->fails(), 422, $validator->errors()->first());
 
         $sort = $this->preference($request, 'sort', array_keys($sortable)) ?? 'category';
         $dir = $this->preference($request, 'dir', ['asc', 'desc']) ?? 'asc';
@@ -156,10 +159,12 @@ class NewsletterController extends Controller
      */
     public function show(Request $request, Newsletter $newsletter)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
+
+        abort_if($validator->fails(), 422, $validator->errors()->first());
 
         $subject = rescue(fn () => $newsletter->preview($request->user())['subject']);
 

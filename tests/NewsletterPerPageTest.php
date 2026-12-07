@@ -5,7 +5,7 @@ namespace Dinubo\Mailer\Tests;
 use Dinubo\Mailer\Http\Controllers\NewsletterController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class NewsletterPerPageTest extends TestCase
 {
@@ -30,7 +30,7 @@ class NewsletterPerPageTest extends TestCase
 
     public function test_rejects_an_unknown_per_page(): void
     {
-        $this->expectException(ValidationException::class);
+        $this->expectException(HttpException::class);
 
         $this->perPage(['per_page' => '7']);
     }

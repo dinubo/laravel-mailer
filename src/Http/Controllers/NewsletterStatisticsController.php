@@ -4,6 +4,8 @@ namespace Dinubo\Mailer\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Dinubo\Mailer\Models\Newsletter;
 
 class NewsletterStatisticsController extends Controller
@@ -28,9 +30,15 @@ class NewsletterStatisticsController extends Controller
 
     private function validateRange(Request $request): array
     {
-        return $request->validate([
+        $validator = Validator::make($request->all(), [
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
+
+        if ($validator->fails()) {
+            throw new ValidationException($validator, response()->json(['errors' => $validator->errors()], 422));
+        }
+
+        return $validator->validated();
     }
 }

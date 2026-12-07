@@ -6,7 +6,7 @@ use Dinubo\Mailer\Http\Controllers\NewsletterController;
 use Dinubo\Mailer\Models\Newsletter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class NewsletterSortingTest extends TestCase
 {
@@ -50,14 +50,14 @@ class NewsletterSortingTest extends TestCase
 
     public function test_rejects_an_unknown_sort(): void
     {
-        $this->expectException(ValidationException::class);
+        $this->expectException(HttpException::class);
 
         $this->indexIds(['sort' => 'bogus']);
     }
 
     public function test_rejects_an_unknown_direction(): void
     {
-        $this->expectException(ValidationException::class);
+        $this->expectException(HttpException::class);
 
         $this->indexIds(['dir' => 'sideways']);
     }
@@ -87,7 +87,7 @@ class NewsletterSortingTest extends TestCase
 
     public function test_index_validates_the_date_range(): void
     {
-        $this->expectException(ValidationException::class);
+        $this->expectException(HttpException::class);
 
         (new NewsletterController())->index(Request::create('/', 'GET', [
             'from' => '2026-06-10',

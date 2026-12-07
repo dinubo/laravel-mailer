@@ -6,7 +6,7 @@ use Dinubo\Mailer\Http\Controllers\NewsletterController;
 use Dinubo\Mailer\Models\Newsletter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class NewsletterFilteringTest extends TestCase
 {
@@ -93,7 +93,7 @@ class NewsletterFilteringTest extends TestCase
 
     public function test_rejects_an_unknown_filter_value(): void
     {
-        $this->expectException(ValidationException::class);
+        $this->expectException(HttpException::class);
 
         $this->indexIds(['status' => 'bogus']);
     }
