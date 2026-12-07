@@ -8,14 +8,16 @@ use Dinubo\Mailer\Models\Message;
 
 class UnsubscribeController extends Controller
 {
-    public function __invoke($refId)
+    public function show($refId)
     {
-        /** @var Message $message */
-        $message = Message::where('uuid', Mailer::toUuid($refId))->first();
+        $message = Message::where('uuid', Mailer::toUuid($refId))->firstOrFail();
 
-        if (! $message) {
-            abort(404);
-        }
+        return view($message->contact->unsubscribe_at ? 'mailer::unsubscribe' : 'mailer::unsubscribe-confirm', compact('message'));
+    }
+
+    public function store($refId)
+    {
+        $message = Message::where('uuid', Mailer::toUuid($refId))->firstOrFail();
 
         $message->unsubscribe();
 

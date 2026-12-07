@@ -218,6 +218,30 @@ Add it to your console schedule:
 $schedule->command('mailer:newsletters')->everyFifteenMinutes();
 ```
 
+### Unsubscribe
+
+Mail of a type with `enforce_unsubscriptions` on (`mailer.communication.enforce_unsubscriptions`,
+on by default; `mailer.transactional.enforce_unsubscriptions`, off by default) carries an
+unsubscribe link in its body and the one-click headers of RFC 8058:
+
+```
+List-Unsubscribe: <https://your-app.test/mailer/unsubscribe/{refId}>, <mailto:…?subject=unsubscribe-{refId}>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+```
+
+The `mailto` address is added only when `UNSUBSCRIBE_ADDRESS` (`mailer.unsubscribe_address`)
+is set. The package doesn't read that mailbox; process it yourself.
+
+Opening the link doesn't unsubscribe, so link scanners can't unsubscribe anyone: it shows a
+confirmation page (`mailer::unsubscribe-confirm`) whose button posts to the same URL. The
+POST (`mailer.unsubscribe.store`) unsubscribes the address and shows `mailer::unsubscribe`,
+as does the link once the address is unsubscribed. Mail providers post without cookies, so
+the POST needs no CSRF token; any other middleware in the `user` group still runs on it.
+Publish the views (`mailer.views`) to restyle both pages.
+
+Mail providers use one-click only when the URL is `https` (from `APP_URL` for queued mail)
+and your sending provider's DKIM signature covers both headers.
+
 ### Click tracking
 
 When click tracking is on (`mailer.communication.enable_click_tracking`, on by

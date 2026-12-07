@@ -187,9 +187,18 @@ class ProcessOutgoingMessage
 
     private function addListUnsubscribe()
     {
-        if (config('mailer.unsubscribe_address') && config('mailer.' . $this->type . '.enforce_unsubscriptions')) {
-            $this->mail->getHeaders()->addTextHeader('List-Unsubscribe', '<mailto:' . config('mailer.unsubscribe_address') . '?subject=unsubscribe-' . $this->refId() . '>');
+        if (! config('mailer.' . $this->type . '.enforce_unsubscriptions')) {
+            return;
         }
+
+        $value = '<' . route('mailer.unsubscribe.store', $this->refId()) . '>';
+
+        if (config('mailer.unsubscribe_address')) {
+            $value .= ', <mailto:' . config('mailer.unsubscribe_address') . '?subject=unsubscribe-' . $this->refId() . '>';
+        }
+
+        $this->mail->getHeaders()->addTextHeader('List-Unsubscribe', $value);
+        $this->mail->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
     }
 
     private function addOpenTracking()

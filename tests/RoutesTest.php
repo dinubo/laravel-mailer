@@ -11,6 +11,7 @@ class RoutesTest extends TestCase
         $this->assertTrue(Route::has('mailer.open'));
         $this->assertTrue(Route::has('mailer.click'));
         $this->assertTrue(Route::has('mailer.unsubscribe'));
+        $this->assertTrue(Route::has('mailer.unsubscribe.store'));
     }
 
     public function test_admin_routes_are_registered_under_the_mailer_prefix(): void
