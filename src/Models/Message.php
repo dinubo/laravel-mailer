@@ -35,6 +35,7 @@ class Message extends Model
         'unsubscribe_at' => 'datetime',
         'drop_at' => 'datetime',
         'bounce_at' => 'datetime',
+        'is_hard_bounce' => 'boolean',
         'spam_at' => 'datetime',
     ];
 
@@ -167,7 +168,7 @@ class Message extends Model
         }
     }
 
-    private function mark($action, $options = []): void
+    private function mark($action, $options = [], bool $propagate = true): void
     {
         $attribute = $action . '_at';
 
@@ -187,6 +188,10 @@ class Message extends Model
         if (!$this->$attribute) {
             $this->$attribute = $log->action_at;
             $this->save();
+        }
+
+        if (! $propagate) {
+            return;
         }
 
         $this->reportEvent($action);
@@ -249,13 +254,20 @@ class Message extends Model
         $this->mark('spam', $options);
     }
 
-    public function bounce(?Carbon $at = null, $options = []): void
+    public function bounce(?Carbon $at = null, bool $hard = true, $options = []): void
     {
+        if ($this->bounce_at && ! ($hard && $this->is_hard_bounce === false)) {
+            return;
+        }
+
         if ($at !== null) {
             $options['action_at'] = $at;
         }
 
-        $this->mark('bounce', $options);
+        $this->bounce_at = null;
+        $this->is_hard_bounce = $hard;
+
+        $this->mark('bounce', $options, $hard);
     }
 
     public function drop($options = []): void

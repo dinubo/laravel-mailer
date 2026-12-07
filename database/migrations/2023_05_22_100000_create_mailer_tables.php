@@ -45,6 +45,7 @@ return new class extends Migration {
             $table->timestamp('unsubscribe_at')->nullable()->index();
             $table->timestamp('drop_at')->nullable()->index();
             $table->timestamp('bounce_at')->nullable()->index();
+            $table->boolean('is_hard_bounce')->nullable();
             $table->timestamp('spam_at')->nullable()->index();
             $table->timestamp('created_at')->nullable();
 

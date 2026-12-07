@@ -13,7 +13,12 @@ class CallbackController extends Controller
         switch ($request->RecordType) {
             case 'Bounce':
                 $message = Message::where('message_id', $request->MessageID)->first();
-                $message && $message->bounce();
+
+                if ($message && $request->Type === 'Unsubscribe' && ! $request->boolean('Inactive')) {
+                    $message->unsubscribe(offline: true);
+                } elseif ($message) {
+                    $message->bounce(hard: $request->boolean('Inactive'));
+                }
 
                 break;
 
@@ -32,7 +37,7 @@ class CallbackController extends Controller
         switch ($request->type) {
             case 'email.bounced':
                 $message = Message::where('message_id', $request->data['email_id'])->first();
-                $message && $message->bounce();
+                $message && $message->bounce(hard: $request->input('data.bounce.type') === 'Permanent');
 
                 break;
 

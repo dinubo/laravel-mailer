@@ -151,7 +151,7 @@ live newsletter also runs for mail already queued.
 
 It also goes to the recipient's address as it is when the mail is due: the mail is
 dropped if that address has unsubscribed, bounced or complained, and an unsubscribe,
-bounce or complaint from the mail is recorded against that address. A recipient
+hard bounce or complaint from the mail is recorded against that address. A recipient
 with no address isn't queued, and the mail is dropped if the address is gone by the
 time it's due.
 
@@ -243,6 +243,16 @@ MAILER_POSTMARK_WEBHOOK_SECRET=...
 # Resend (Svix) signing secret
 MAILER_RESEND_WEBHOOK_SECRET=whsec_...
 ```
+
+Only a hard bounce stops mail to an address: a Postmark bounce with `Inactive`
+true (Postmark deactivated the address) or a Resend bounce of type `Permanent`.
+It marks the message and the contact as bounced and fires the `bounced` model
+event. Any other bounce (a full mailbox, an out-of-office reply, a payload without
+that field) marks only the message; a hard bounce on the same message later still
+counts and moves its `bounce_at`. `mailer_messages.is_hard_bounce` tells the two
+apart (`null` on messages that bounced before the column was added). A Postmark
+bounce of type `Unsubscribe`, a reply asking to be removed, unsubscribes the
+address instead.
 
 ### Sending
 

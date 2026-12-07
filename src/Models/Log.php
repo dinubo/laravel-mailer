@@ -18,6 +18,7 @@ class Log extends Model
         'link',
         'ip_address',
         'offline',
+        'action_at',
     ];
 
     protected $casts = [
