@@ -45,8 +45,6 @@ class Event
 
     public function process(Model $recipient, array $args = [])
     {
-        // $placeholder = $this->buildPlaceholders($recipient, $args);
-
         $newsletters = Newsletter::where('is_active', true)
             ->where('event', $this->id)
             ->orderBy('after_sec')

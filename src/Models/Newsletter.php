@@ -2,6 +2,7 @@
 
 namespace Dinubo\Mailer\Models;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Dinubo\Mailer\Event;
 use Dinubo\Mailer\Jobs\SendNewsletter;
 use Dinubo\Mailer\Mailer;
+use Dinubo\Mailer\Placeholder;
 
 class Newsletter extends Model
 {
@@ -127,45 +129,65 @@ class Newsletter extends Model
         $this->schedule($recipient, $scheduleFor, $event, $args);
     }
 
-    public function processAction(Model $recipient): array
+    /**
+     * @return array<string, string>
+     */
+    public function buildPlaceholders(Model $recipient, ?Event $event = null, array $args = []): array
     {
-        if (!$this->action) {
-            return [];
-        }
+        $action = $this->action ? (Mailer::registeredActions()[$this->action] ?? null) : null;
 
-        return Mailer::action($this->action, $recipient, $this);
+        $values = $action
+            ? $this->fillPlaceholders([], $action->placeholders, $recipient, $action->process($recipient, $this))
+            : [];
+
+        $values = $event
+            ? $this->fillPlaceholders($values, $event->placeholders, $recipient, $args)
+            : $values;
+
+        return $this->fillPlaceholders($values, Mailer::registeredPlaceholders(), $recipient);
     }
 
-    public function buildPlaceholders(Model $recipient, bool $preview = false): array
-    {
-        return collect(Mailer::registeredPlaceholders())
-            ->map(
-                fn($placeholder) => $placeholder->build($recipient, [], $preview)
-            )
-            ->all();
-    }
-
+    /**
+     * @return array<string, string>
+     */
     public function samplePlaceholders(Model $recipient, bool $preview = false): array
     {
-        $placeholders = [];
+        $action = $this->action ? (Mailer::registeredActions()[$this->action] ?? null) : null;
 
         $event = $this->event ? (Mailer::registeredEvents()[$this->event] ?? null) : null;
 
-        if ($event) {
-            $args = $event->sample ? ($event->sample)($recipient) : [];
+        $values = $action
+            ? $this->fillPlaceholders([], $action->placeholders, $recipient, fn () => $action->sample ? ($action->sample)($recipient, $this) : [], $preview)
+            : [];
 
-            $placeholders = $event->buildPlaceholders($recipient, $args, $preview);
+        $values = $event
+            ? $this->fillPlaceholders($values, $event->placeholders, $recipient, fn () => $event->sample ? ($event->sample)($recipient) : [], $preview)
+            : $values;
+
+        return $this->fillPlaceholders($values, Mailer::registeredPlaceholders(), $recipient, [], $preview);
+    }
+
+    /**
+     * @param array<string, string> $values
+     * @param array<string, Placeholder> $placeholders
+     * @param array<int, mixed>|Closure(): array<int, mixed> $args
+     * @return array<string, string>
+     */
+    protected function fillPlaceholders(array $values, array $placeholders, Model $recipient, array|Closure $args = [], bool $preview = false): array
+    {
+        $needed = array_filter(array_diff_key($placeholders, $values), function (Placeholder $placeholder) {
+            $token = '{{' . $placeholder->id . '}}';
+
+            return str_contains($this->subject, $token) || str_contains($this->body, $token);
+        });
+
+        if (! $needed) {
+            return $values;
         }
 
-        $action = $this->action ? (Mailer::registeredActions()[$this->action] ?? null) : null;
+        $args = value($args);
 
-        if ($action) {
-            $args = $action->sample ? ($action->sample)($recipient, $this) : [];
-
-            $placeholders = array_merge($placeholders, $action->buildPlaceholders($recipient, $args, $preview));
-        }
-
-        return $placeholders;
+        return $values + array_map(fn (Placeholder $placeholder) => $placeholder->build($recipient, $args, $preview), $needed);
     }
 
     /**

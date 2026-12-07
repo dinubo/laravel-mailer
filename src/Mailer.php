@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Dinubo\Mailer\Models\Newsletter;
 use Illuminate\Http\Request;
 
 class Mailer
@@ -185,17 +184,6 @@ class Mailer
         }
 
         $event->process($recipient, $args);
-    }
-
-    public static function action(string $id, Model $recipient, Newsletter $newsletter): array
-    {
-        $action = static::$actions[$id] ?? null;
-
-        if (! $action) {
-            return [];
-        }
-
-        return $action->process($recipient, $newsletter);
     }
 
     public static function getPlaceholders(): Collection

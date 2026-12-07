@@ -37,7 +37,7 @@ class RegistrarTest extends TestCase
         };
         $recipient->name = 'Ada';
 
-        $resolved = (new Newsletter)->buildPlaceholders($recipient);
+        $resolved = (new Newsletter(['subject' => 'Hi {{name}}', 'body' => 'From {{site}}']))->buildPlaceholders($recipient);
 
         $this->assertSame(['name' => 'Ada', 'site' => 'Acme'], $resolved);
     }

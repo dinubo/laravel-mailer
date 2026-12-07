@@ -114,6 +114,12 @@ Mailer::event('signup', $user);
 `Action`s work similarly (`Action::make(...)->execute(...)`, registered via
 `Mailer::actions([...])`) for placeholders that run logic per recipient.
 
+A placeholder runs only when its `{{token}}` is in the newsletter's subject or
+body, once per mail. When an action, an event and a global placeholder share a
+name, the action's is used, then the event's, and only that one runs. An action's
+`execute` runs for every mail, so work that must happen whatever the text belongs
+there.
+
 ### Previews
 
 The admin preview renders a newsletter for display with the same placeholder
@@ -137,7 +143,8 @@ closure in previews: keeping previews harmless is up to you.
 At send time, event and action placeholders get their extra arguments from the
 event (`Mailer::event(...)`) or the action's `execute`. In previews they get them
 from the event's or action's `sample` closure instead: display-only code that
-must not write or return anything sensitive.
+must not write or return anything sensitive. A sample runs only when the text
+uses one of its placeholders.
 
 ``` php
 Event::make('order-shipped', 'On shipment')

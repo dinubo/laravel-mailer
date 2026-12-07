@@ -64,12 +64,6 @@ class SendNewsletter implements ShouldQueue
 
         $event = $this->event ? (Mailer::registeredEvents()[$this->event] ?? null) : null;
 
-        $placeholders = $event
-            ? $event->buildPlaceholders($this->message->receivable, $this->args)
-            : [];
-
-        $placeholders = array_merge($placeholders, $this->message->mailable->processAction($this->message->receivable));
-
-        Mail::send(new Newsletter($this->message, $placeholders));
+        Mail::send(new Newsletter($this->message, $this->message->mailable->buildPlaceholders($this->message->receivable, $event, $this->args)));
     }
 }

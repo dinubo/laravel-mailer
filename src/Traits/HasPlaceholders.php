@@ -3,7 +3,6 @@
 namespace Dinubo\Mailer\Traits;
 
 use Dinubo\Mailer\Placeholder;
-use Illuminate\Database\Eloquent\Model;
 
 trait HasPlaceholders
 {
@@ -27,14 +26,5 @@ trait HasPlaceholders
         }
 
         return $this;
-    }
-
-    public function buildPlaceholders(Model $recipient, $args = [], bool $preview = false): array
-    {
-        return collect($this->placeholders)
-            ->map(
-                fn ($placeholder) => $placeholder->build($recipient, $args, $preview)
-            )
-            ->all();
     }
 }

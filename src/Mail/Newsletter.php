@@ -93,13 +93,8 @@ class Newsletter extends Mailable
      */
     protected function substitute(string $text): string
     {
-        $placeholders = array_merge(
-            $this->message->mailable->buildPlaceholders($this->message->receivable, $this->preview),
-            $this->placeholders,
-        );
+        $keys = collect($this->placeholders)->map(fn ($value, $key) => '{{' . $key . '}}')->all();
 
-        $keys = collect($placeholders)->map(fn ($value, $key) => '{{' . $key . '}}')->all();
-
-        return str_replace($keys, $placeholders, $text);
+        return str_replace($keys, $this->placeholders, $text);
     }
 }

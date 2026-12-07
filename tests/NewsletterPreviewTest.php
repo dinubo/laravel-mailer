@@ -213,8 +213,12 @@ class NewsletterPreviewTest extends TestCase
 
     public function test_the_show_page_has_no_subject_line_when_the_preview_fails(): void
     {
-        Mailer::events(Event::make('signed-up', 'Signed up')->sample(fn () => throw new \RuntimeException('Missing content')));
-        $newsletter = $this->newsletter(['event' => 'signed-up']);
+        Mailer::events(
+            Event::make('signed-up', 'Signed up')
+                ->sample(fn () => throw new \RuntimeException('Missing content'))
+                ->placeholders(Placeholder::make('url', fn () => 'real'))
+        );
+        $newsletter = $this->newsletter(['event' => 'signed-up', 'body' => 'Read {{url}}']);
 
         $view = (new NewsletterController())->show($this->requestAs($this->ada()), $newsletter);
 

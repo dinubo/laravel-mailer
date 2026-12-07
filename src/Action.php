@@ -58,8 +58,6 @@ class Action
             return [];
         }
 
-        $args = ($this->execute)($recipient, $newsletter);
-
-        return $this->buildPlaceholders($recipient, $args);
+        return ($this->execute)($recipient, $newsletter) ?? [];
     }
 }
