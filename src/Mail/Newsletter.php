@@ -93,8 +93,6 @@ class Newsletter extends Mailable
      */
     protected function substitute(string $text): string
     {
-        $keys = collect($this->placeholders)->map(fn ($value, $key) => '{{' . $key . '}}')->all();
-
-        return str_replace($keys, $this->placeholders, $text);
+        return strtr($text, collect($this->placeholders)->mapWithKeys(fn ($value, $key) => ['{{' . $key . '}}' => $value])->all());
     }
 }

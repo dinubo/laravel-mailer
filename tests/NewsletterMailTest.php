@@ -36,6 +36,19 @@ class NewsletterMailTest extends TestCase
         $this->assertStringContainsString('2+2', $html);
     }
 
+    public function test_placeholder_values_are_not_searched_for_tokens(): void
+    {
+        $mailable = $this->makeMailable(
+            subject: 'Hi {{name}}, chat: {{link}}',
+            body: 'Hello {{name}}. Chat: {{link}}',
+            placeholders: ['name' => '{{link}}', 'link' => 'https://secret.example'],
+        );
+
+        $this->assertSame('Hi {{link}}, chat: https://secret.example', $mailable->envelope()->subject);
+        $mailable->assertSeeInHtml('Hello {{link}}. Chat: https://secret.example');
+        $mailable->assertSeeInText('Hello {{link}}. Chat: https://secret.example');
+    }
+
     private function makeMailable(string $subject, string $body, array $placeholders): NewsletterMail
     {
         $newsletter = new Newsletter(['subject' => $subject, 'body' => $body]);
