@@ -79,7 +79,7 @@
 
 <div class="form-group">
     <label for="body" class="control-label">Body</label>
-    <textarea rows="20" class="form-control" style="height: initial" id="body" name="body">{{ count($errors) ? old('body') : $newsletter->body }}</textarea>
+    <textarea rows="20" class="form-control mailer-body" id="body" name="body">{{ count($errors) ? old('body') : $newsletter->body }}</textarea>
     <div class="placeholders-code ml-1 mb-3">
         <div>
             Link: <code>[Link Text](https://www.example.com/)</code><br />
@@ -125,7 +125,11 @@
 </div>
 
 @push('styles')
-<style>
+<style nonce="{{ Vite::cspNonce() }}">
+    .mailer-body {
+        height: initial;
+    }
+
     .placeholders-code {
         color: #808080;
         font-size: .86em;

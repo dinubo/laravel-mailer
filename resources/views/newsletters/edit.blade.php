@@ -21,7 +21,6 @@
                             @csrf
                             @method('delete')
                             <button type="submit" class="btn btn-danger">
-                                <i class="material-icons">delete</i>
                                 Delete Newsletter
                             </button>
                             <a href="{{ route('mailer.newsletters.show', $newsletter) }}" class="btn btn-default">

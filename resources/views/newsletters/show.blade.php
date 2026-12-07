@@ -7,7 +7,7 @@
 
         <div class="form-inline mb-3">
             <label class="mr-2 mb-0" for="chart-range">Date range</label>
-            <input type="text" id="chart-range" class="form-control" autocomplete="off" style="max-width: 240px;">
+            <input type="text" id="chart-range" class="form-control mailer-range" autocomplete="off">
         </div>
 
         <canvas id="newsletter-statistics-chart" width="400" height="120"></canvas>
@@ -78,7 +78,7 @@
 @push('scripts')
 @include('mailer::newsletters._statistics', ['endpoint' => route('mailer.newsletters.statistics.show', $newsletter)])
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
     var preview = document.querySelector('.mailer-preview');
     if (!preview) return;
@@ -107,8 +107,10 @@
 @endpush
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
-<style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
+<style nonce="{{ Vite::cspNonce() }}">
+.mailer-range { max-width: 240px; }
+
 .mailer-preview { margin-top: 15px; }
 
 .mailer-preview__toolbar {

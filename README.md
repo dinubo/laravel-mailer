@@ -183,6 +183,17 @@ use Illuminate\Http\Request;
 Mailer::auth(fn (Request $request) => (bool) $request->user()?->is_admin);
 ```
 
+### Content-Security-Policy
+
+The admin views work under a policy that allows inline scripts and styles only by
+nonce. They read the nonce from `Vite::cspNonce()`, so hand yours to Laravel with
+`Vite::useCspNonce($nonce)`. Their off-site files come from `https://cdn.jsdelivr.net`,
+pinned to exact versions with integrity hashes. The package layout loads only
+Bootstrap's CSS: no jQuery, Bootstrap JS or icon font.
+
+The preview (`/mailer/newsletters/{newsletter}/preview`) is the email itself, so it
+relies on inline styles; it runs no scripts.
+
 ### Webhooks
 
 Bounce/complaint webhooks from Postmark and Resend update delivery state. Set the

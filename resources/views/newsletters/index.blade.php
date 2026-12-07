@@ -7,7 +7,7 @@
 
         <div class="form-inline mb-3">
             <label class="mr-2 mb-0" for="chart-range">Date range</label>
-            <input type="text" id="chart-range" class="form-control" autocomplete="off" style="max-width: 240px;">
+            <input type="text" id="chart-range" class="form-control mailer-range" autocomplete="off">
         </div>
 
         <canvas id="newsletter-statistics-chart" width="400" height="120"></canvas>
@@ -16,7 +16,6 @@
             Newsletters
 
             <a href="{{ route('mailer.newsletters.create') }}" class="btn btn-primary text-white">
-                <i class="material-icons">add_circle</i>
                 Create
             </a>
         </h2>
@@ -31,7 +30,7 @@
             @foreach ($availableFilters as $key => $options)
                 <div class="form-group mr-3 mb-2">
                     <label class="mr-2 mb-0" for="filter-{{ $key }}">{{ ucfirst($key) }}</label>
-                    <select id="filter-{{ $key }}" name="{{ $key }}" class="custom-select" onchange="this.form.submit()">
+                    <select id="filter-{{ $key }}" name="{{ $key }}" class="custom-select js-auto-submit">
                         <option value="">-</option>
                         @foreach ($options as $value => $label)
                             <option value="{{ $value }}" @selected($filters[$key] === (string) $value)>
@@ -82,7 +81,7 @@
                         <td class="js-unsubscribe">…</td>
                         <td>
                             <a href="{{ route('mailer.newsletters.show', $newsletter) }}" class="btn btn-info text-white">
-                                <i class="material-icons">arrow_forward</i>
+                                View
                             </a>
                         </td>
                     </tr>
@@ -102,7 +101,7 @@
 
                 <div class="form-group">
                     <label class="mr-2 mb-0" for="per_page">Per page</label>
-                    <select id="per_page" name="per_page" class="custom-select" onchange="this.form.submit()">
+                    <select id="per_page" name="per_page" class="custom-select js-auto-submit">
                         @foreach ($perPageOptions as $option)
                             <option value="{{ $option }}" @selected($perPage === $option)>{{ $option }}</option>
                         @endforeach
@@ -117,9 +116,20 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
+<style nonce="{{ Vite::cspNonce() }}">
+.mailer-range { max-width: 240px; }
+</style>
 @endpush
 
 @push('scripts')
     @include('mailer::newsletters._statistics', ['endpoint' => route('mailer.newsletters.statistics.index')])
+
+    <script nonce="{{ Vite::cspNonce() }}">
+        document.querySelectorAll('.js-auto-submit').forEach(function (select) {
+            select.addEventListener('change', function () {
+                select.form.submit();
+            });
+        });
+    </script>
 @endpush
