@@ -150,6 +150,7 @@ class PlaceholderUsageTest extends TestCase
     {
         return Newsletter::create([
             'category' => 'general',
+            'is_active' => true,
             'after_sec' => 0,
             'subject' => $subject,
             'body' => $body,

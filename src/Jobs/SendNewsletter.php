@@ -44,6 +44,12 @@ class SendNewsletter implements ShouldQueue
      */
     public function handle(): void
     {
+        if (! $this->message->mailable?->is_active) {
+            $this->message->drop();
+
+            return;
+        }
+
         if (!$this->message->receivable || $this->message->receivable->trashed()) {
             $this->message->drop();
 

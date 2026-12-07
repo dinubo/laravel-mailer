@@ -2,15 +2,37 @@
 
 namespace Dinubo\Mailer\Tests;
 
+use Dinubo\Mailer\Action;
 use Dinubo\Mailer\Event;
 use Dinubo\Mailer\Jobs\SendNewsletter;
 use Dinubo\Mailer\Mailer;
 use Dinubo\Mailer\Models\Message;
+use Dinubo\Mailer\Models\Newsletter;
 use Dinubo\Mailer\Placeholder;
+use Dinubo\Mailer\Tests\Fixtures\SoftDeletingRecipient;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class SendNewsletterJobTest extends TestCase
 {
+    use RefreshDatabase;
+
+    private int $executed = 0;
+
+    protected function defineDatabaseMigrations(): void
+    {
+        Schema::create('test_recipients', function (Blueprint $table) {
+            $table->id();
+            $table->string('email');
+            $table->string('name');
+            $table->softDeletes();
+        });
+    }
+
     public function test_the_queued_job_stores_the_event_id_and_is_serializable(): void
     {
         // Register an event whose placeholders carry a closure.
@@ -27,5 +49,66 @@ class SendNewsletterJobTest extends TestCase
         // ...so it survives queue serialization. Storing the Event object would throw
         // "Serialization of 'Closure' is not allowed" here.
         $this->assertIsString(serialize($job));
+    }
+
+    public function test_switching_a_newsletter_off_drops_its_queued_messages(): void
+    {
+        $this->queueMessages()->update(['is_active' => false]);
+
+        $this->runQueuedJobs();
+
+        $this->assertDroppedWithoutSending();
+    }
+
+    public function test_deleting_a_newsletter_drops_its_queued_messages(): void
+    {
+        $this->queueMessages()->delete();
+
+        $this->runQueuedJobs();
+
+        $this->assertDroppedWithoutSending();
+    }
+
+    private function queueMessages(): Newsletter
+    {
+        Bus::fake();
+        Mail::fake();
+
+        Mailer::events(Event::make('signed-up', 'Signed up'));
+
+        Mailer::actions(Action::make('grant', 'Grant credit')->execute(function () {
+            $this->executed++;
+        }));
+
+        $newsletter = Newsletter::create([
+            'category' => 'general',
+            'event' => 'signed-up',
+            'action' => 'grant',
+            'is_active' => true,
+            'after_sec' => 3600,
+            'subject' => 'Hi',
+            'body' => 'Hello',
+        ]);
+
+        $recipient = SoftDeletingRecipient::create(['email' => 'ada@example.com', 'name' => 'Ada']);
+
+        $newsletter->schedule($recipient, now()->addMinutes(10));
+
+        Mailer::event('signed-up', $recipient);
+
+        return $newsletter;
+    }
+
+    private function runQueuedJobs(): void
+    {
+        Bus::dispatched(SendNewsletter::class)->each(fn (SendNewsletter $job) => unserialize(serialize($job))->handle());
+    }
+
+    private function assertDroppedWithoutSending(): void
+    {
+        Mail::assertNothingSent();
+
+        $this->assertSame(0, $this->executed);
+        $this->assertSame(2, Message::whereNotNull('drop_at')->count());
     }
 }

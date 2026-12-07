@@ -120,6 +120,12 @@ name, the action's is used, then the event's, and only that one runs. An action'
 `execute` runs for every mail, so work that must happen whatever the text belongs
 there.
 
+Queued mail follows the newsletter as it is when the mail is due. If the
+newsletter has been switched off or deleted by then, the mail is dropped: nothing
+is sent, the action doesn't run, and it counts as a drop. Otherwise it goes out
+with the newsletter's current subject, body and action, so an action added to a
+live newsletter also runs for mail already queued.
+
 ### Previews
 
 The admin preview renders a newsletter for display with the same placeholder
