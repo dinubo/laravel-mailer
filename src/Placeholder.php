@@ -11,9 +11,11 @@ class Placeholder
 
     public string|Closure $closure;
 
-    public static function make(string $id, string|Closure $closure): self
+    public string|Closure|null $preview = null;
+
+    public static function make(string $id, string|Closure $closure, string|Closure|null $preview = null): self
     {
-        return (new self())->id($id)->closure($closure);
+        return (new self())->id($id)->closure($closure)->preview($preview);
     }
 
     public function id(string $id): self
@@ -30,14 +32,23 @@ class Placeholder
         return $this;
     }
 
-    public function build(Model $recipient, array $args = []): string
+    public function preview(string|Closure|null $preview): self
     {
-        if (is_callable($this->closure)) {
+        $this->preview = $preview;
+
+        return $this;
+    }
+
+    public function build(Model $recipient, array $args = [], bool $preview = false): string
+    {
+        $value = $preview && $this->preview !== null ? $this->preview : $this->closure;
+
+        if ($value instanceof Closure) {
             // Cast to string: placeholders substitute into text, and a closure may
             // legitimately return a non-string (int, null, ...).
-            return (string) ($this->closure)($recipient, ...$args);
+            return (string) $value($recipient, ...$args);
         }
 
-        return $this->closure;
+        return $value;
     }
 }

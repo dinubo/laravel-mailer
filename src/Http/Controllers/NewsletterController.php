@@ -161,7 +161,9 @@ class NewsletterController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
 
-        return view('mailer::newsletters.show', compact('newsletter'));
+        $subject = rescue(fn () => $newsletter->preview($request->user())['subject']);
+
+        return view('mailer::newsletters.show', compact('newsletter', 'subject'));
     }
 
     /**

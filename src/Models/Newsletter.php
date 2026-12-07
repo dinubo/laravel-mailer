@@ -136,13 +136,48 @@ class Newsletter extends Model
         return Mailer::action($this->action, $recipient, $this);
     }
 
-    public function buildPlaceholders(Model $recipient): array
+    public function buildPlaceholders(Model $recipient, bool $preview = false): array
     {
         return collect(Mailer::registeredPlaceholders())
             ->map(
-                fn($placeholder) => $placeholder->build($recipient)
+                fn($placeholder) => $placeholder->build($recipient, [], $preview)
             )
             ->all();
+    }
+
+    public function samplePlaceholders(Model $recipient, bool $preview = false): array
+    {
+        $placeholders = [];
+
+        $event = $this->event ? (Mailer::registeredEvents()[$this->event] ?? null) : null;
+
+        if ($event) {
+            $args = $event->sample ? ($event->sample)($recipient) : [];
+
+            $placeholders = $event->buildPlaceholders($recipient, $args, $preview);
+        }
+
+        $action = $this->action ? (Mailer::registeredActions()[$this->action] ?? null) : null;
+
+        if ($action) {
+            $args = $action->sample ? ($action->sample)($recipient, $this) : [];
+
+            $placeholders = array_merge($placeholders, $action->buildPlaceholders($recipient, $args, $preview));
+        }
+
+        return $placeholders;
+    }
+
+    /**
+     * @return array{subject: string, html: string}
+     */
+    public function preview(?Model $user): array
+    {
+        $model = config('mailer.recipient_model');
+
+        $recipient = $user instanceof $model ? $user : new $model;
+
+        return (new Message)->setMailable($this)->setReceivable($recipient)->preview();
     }
 
     public static function statistics(?Builder $query = null, ?string $from = null, ?string $to = null)

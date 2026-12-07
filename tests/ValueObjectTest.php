@@ -20,6 +20,20 @@ class ValueObjectTest extends TestCase
         $this->assertSame('', Placeholder::make('maybe', fn () => null)->build($recipient));
     }
 
+    public function test_placeholder_preview_value_replaces_the_real_one_only_in_previews(): void
+    {
+        $recipient = new class extends Model {
+            protected $guarded = [];
+        };
+
+        $this->assertSame('real', Placeholder::make('link', fn () => 'real', 'stand-in')->build($recipient));
+        $this->assertSame('stand-in', Placeholder::make('link', fn () => 'real', 'stand-in')->build($recipient, [], true));
+        $this->assertSame('', Placeholder::make('link', fn () => 'real', '')->build($recipient, [], true));
+        $this->assertSame('real', Placeholder::make('link', fn () => 'real')->build($recipient, [], true));
+        $this->assertSame('date', Placeholder::make('word', 'date')->build($recipient));
+        $this->assertSame('date', Placeholder::make('word', fn () => 'real', 'date')->build($recipient, [], true));
+    }
+
     public function test_action_process_returns_empty_when_no_execute_closure_is_set(): void
     {
         $recipient = new class extends Model {

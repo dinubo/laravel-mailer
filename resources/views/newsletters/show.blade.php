@@ -47,6 +47,10 @@
         </div>
 
         <div class="card-body">
+            @isset($subject)
+                <p><strong>Subject:</strong> {{ $subject }}</p>
+            @endisset
+
             <div class="mailer-preview" data-mode="mobile">
                 <div class="mailer-preview__toolbar">
                     <div class="btn-group btn-group-sm" role="group" aria-label="Preview device">

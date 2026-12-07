@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Mail;
 use Dinubo\Mailer\Mail\Newsletter as MailNewsletter;
-use Dinubo\Mailer\Mailer;
 use Dinubo\Mailer\Models\Newsletter;
 
 class NewsletterSendController extends Controller
@@ -19,29 +18,7 @@ class NewsletterSendController extends Controller
 
         $message->save();
 
-        $placeholders = [];
-
-        $event = $newsletter->event ? (Mailer::registeredEvents()[$newsletter->event] ?? null) : null;
-
-        if ($event) {
-            $closure = $event->sample;
-
-            $args = $closure ? $closure($user) : [];
-
-            $placeholders = array_merge($placeholders, $event->buildPlaceholders($user, $args));
-        }
-
-        $action = $newsletter->action ? (Mailer::registeredActions()[$newsletter->action] ?? null) : null;
-
-        if ($action) {
-            $closure = $action->sample;
-
-            $args = $closure ? $closure($user, $newsletter) : [];
-
-            $placeholders = array_merge($placeholders, $action->buildPlaceholders($user, $args));
-        }
-
-        Mail::sendNow(new MailNewsletter($message, $placeholders));
+        Mail::sendNow(new MailNewsletter($message, $newsletter->samplePlaceholders($user)));
 
         return redirect()->route('mailer.newsletters.show', $newsletter);
     }

@@ -114,6 +114,55 @@ Mailer::event('signup', $user);
 `Action`s work similarly (`Action::make(...)->execute(...)`, registered via
 `Mailer::actions([...])`) for placeholders that run logic per recipient.
 
+### Previews
+
+The admin preview renders a newsletter for display with the same placeholder
+closures as a real send, so a placeholder that signs a login link, writes a row
+or calls a service would do so on every preview. Give such placeholders a
+preview value, as the third argument of `make()` or with `->preview()`: a string,
+or a closure that takes the same arguments as the real one. It replaces the real
+one when rendering for display.
+
+``` php
+Placeholder::make('login_url', fn (Model $user) => URL::temporarySignedRoute('login', now()->addDays(7), ['user' => $user]), 'https://example.com/login'),
+
+Placeholder::make('account_url', fn (Model $user) => URL::signedRoute('account', ['user' => $user]))
+    ->preview(fn (Model $user) => route('home')),
+```
+
+A string is fixed when it's registered, so compute anything that needs routes or
+the request in a closure. Placeholders without a preview value run their real
+closure in previews: keeping previews harmless is up to you.
+
+At send time, event and action placeholders get their extra arguments from the
+event (`Mailer::event(...)`) or the action's `execute`. In previews they get them
+from the event's or action's `sample` closure instead: display-only code that
+must not write or return anything sensitive.
+
+``` php
+Event::make('order-shipped', 'On shipment')
+    ->sample(fn (Model $user) => [new Order(['number' => 'A-1001'])])
+    ->placeholders([
+        Placeholder::make('order_number', fn (Model $user, Order $order) => $order->number),
+        Placeholder::make('track_url', fn (Model $user, Order $order) => URL::signedRoute('orders.track', $order))
+            ->preview(fn () => route('orders.index')),
+    ]),
+```
+
+To show a message that was already sent, for example on a staff page, render it
+the same way for its recipient:
+
+``` php
+$preview = $message->preview(); // ['subject' => '…', 'html' => '…'], or null
+```
+
+It returns `null` when the message isn't a newsletter's or its recipient no
+longer exists. It shows the newsletter's current text, deleted newsletters
+included, and the package writes nothing while rendering it.
+
+The test send ("Send" on a newsletter's page) is a real send to you: it uses the
+real closures, with sample arguments for event and action placeholders.
+
 ### Admin access
 
 The admin UI (`/mailer/newsletters`) is gated by the `admin` middleware group,

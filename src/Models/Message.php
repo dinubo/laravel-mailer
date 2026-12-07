@@ -3,7 +3,9 @@
 namespace Dinubo\Mailer\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
+use Dinubo\Mailer\Mail\Newsletter as MailNewsletter;
 use Dinubo\Mailer\Mailer;
 use Dinubo\Mailer\Traits\Uuid;
 
@@ -59,6 +61,33 @@ class Message extends Model
     public function refId(): string
     {
         return Mailer::toPlainId($this->uuid);
+    }
+
+    /**
+     * @return array{subject: string, html: string}|null
+     */
+    public function preview(): ?array
+    {
+        $newsletter = $this->mailable_type === (new Newsletter)->getMorphClass()
+            ? Newsletter::withTrashed()->find($this->mailable_id)
+            : null;
+
+        $type = Relation::getMorphedModel((string) $this->receivable_type) ?? $this->receivable_type;
+
+        $recipient = $type && class_exists($type) ? $this->receivable : null;
+
+        if (! $newsletter || ! $recipient) {
+            return null;
+        }
+
+        $this->setRelation('mailable', $newsletter);
+
+        $mail = new MailNewsletter($this, $newsletter->samplePlaceholders($recipient, true), true);
+
+        return [
+            'subject' => $mail->envelope()->subject,
+            'html' => $mail->render(),
+        ];
     }
 
     public function utmUrl(string $url): string

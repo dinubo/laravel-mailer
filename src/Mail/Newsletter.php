@@ -21,13 +21,16 @@ class Newsletter extends Mailable
 
     public array $placeholders;
 
+    public bool $preview;
+
     /**
      * @param array<string, string> $placeholders
      */
-    public function __construct(Message $message, array $placeholders = [])
+    public function __construct(Message $message, array $placeholders = [], bool $preview = false)
     {
         $this->message = $message;
         $this->placeholders = $placeholders;
+        $this->preview = $preview;
     }
 
     /**
@@ -37,7 +40,7 @@ class Newsletter extends Mailable
     {
         return new Envelope(
             subject: $this->substitute($this->message->mailable->subject),
-            to: [
+            to: $this->preview ? [] : [
                 new Address($this->message->receivable->email, $this->message->receivable->name),
             ],
         );
@@ -91,7 +94,7 @@ class Newsletter extends Mailable
     protected function substitute(string $text): string
     {
         $placeholders = array_merge(
-            $this->message->mailable->buildPlaceholders($this->message->receivable),
+            $this->message->mailable->buildPlaceholders($this->message->receivable, $this->preview),
             $this->placeholders,
         );
 
