@@ -8,6 +8,8 @@ return [
 
     'unsubscribe_address' => env('UNSUBSCRIBE_ADDRESS'),
 
+    'store_body' => env('MAILER_STORE_BODY', false),
+
     // Inbound provider webhook secrets. When set, the matching callback route verifies
     // the request and rejects mismatches (401); when empty, the request is allowed
     // through with a logged warning. See the VerifyPostmark/ResendSignature middleware.

@@ -234,6 +234,15 @@ either turn click tracking off for that type of mail, or set `links` to null on
 older messages (or delete them) on your own schedule. A click on a link that was
 cleared lands on the home page and still counts as a click.
 
+### Stored mail
+
+The package doesn't keep a copy of the mail it sends. Set `MAILER_STORE_BODY=true`
+(`mailer.store_body`) to store the full raw message of every outgoing mail without
+attachments, transactional mail included, in the message's `body` column. The
+package never reads that column and never deletes messages. The copy holds every
+link the mail carries, such as signed sign-in, password-reset and verification
+links, and anyone holding a copy of the database can use them until they expire.
+
 ## Change log
 
 Please see the [changelog](CHANGELOG.md) for more information on what has changed recently.

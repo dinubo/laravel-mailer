@@ -107,7 +107,7 @@ class ProcessOutgoingMessage
         $subject = $this->mail->getSubject();
         $hasAttachments = count($this->mail->getAttachments()) > 0;
 
-        $raw = $hasAttachments ? null : $this->mail->toString();
+        $raw = $hasAttachments || ! config('mailer.store_body') ? null : $this->mail->toString();
 
         $this->message()->fill([
             'subject' => $subject,
