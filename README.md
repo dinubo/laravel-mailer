@@ -149,6 +149,12 @@ is sent, the action doesn't run, and it counts as a drop. Otherwise it goes out
 with the newsletter's current subject, body and action, so an action added to a
 live newsletter also runs for mail already queued.
 
+It also goes to the recipient's address as it is when the mail is due: the mail is
+dropped if that address has unsubscribed, bounced or complained, and an unsubscribe,
+bounce or complaint from the mail is recorded against that address. A recipient
+with no address isn't queued, and the mail is dropped if the address is gone by the
+time it's due.
+
 ### Previews
 
 The admin preview renders a newsletter for display with the same placeholder

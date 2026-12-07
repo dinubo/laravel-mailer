@@ -101,6 +101,10 @@ class Newsletter extends Model
 
     public function schedule(Model $recipient, ?Carbon $scheduleFor = null, ?Event $event = null, array $args = [])
     {
+        if (! $recipient->email) {
+            return;
+        }
+
         $message = $this->message($recipient);
 
         if ($scheduleFor) {

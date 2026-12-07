@@ -10,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
 use Dinubo\Mailer\Mail\Newsletter;
 use Dinubo\Mailer\Mailer;
+use Dinubo\Mailer\Models\Contact;
 use Dinubo\Mailer\Models\Message;
 
 class SendNewsletter implements ShouldQueue
@@ -56,13 +57,21 @@ class SendNewsletter implements ShouldQueue
             return;
         }
 
-        if (!$this->message->contact->allowed()) {
+        if ($this->message->logs()->where('action', 'send')->exists()) {
             $this->message->drop();
 
             return;
         }
 
-        if ($this->message->logs()->where('action', 'send')->exists()) {
+        if (! $this->message->receivable->email) {
+            $this->message->drop();
+
+            return;
+        }
+
+        $this->message->contact()->associate(Contact::from($this->message->receivable->email, $this->message->receivable))->save();
+
+        if (!$this->message->contact->allowed()) {
             $this->message->drop();
 
             return;

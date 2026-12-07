@@ -5,7 +5,9 @@ namespace Dinubo\Mailer\Tests;
 use Dinubo\Mailer\Action;
 use Dinubo\Mailer\Event;
 use Dinubo\Mailer\Jobs\SendNewsletter;
+use Dinubo\Mailer\Mail\Newsletter as NewsletterMail;
 use Dinubo\Mailer\Mailer;
+use Dinubo\Mailer\Models\Contact;
 use Dinubo\Mailer\Models\Message;
 use Dinubo\Mailer\Models\Newsletter;
 use Dinubo\Mailer\Placeholder;
@@ -27,7 +29,7 @@ class SendNewsletterJobTest extends TestCase
     {
         Schema::create('test_recipients', function (Blueprint $table) {
             $table->id();
-            $table->string('email');
+            $table->string('email')->nullable();
             $table->string('name');
             $table->softDeletes();
         });
@@ -67,6 +69,90 @@ class SendNewsletterJobTest extends TestCase
         $this->runQueuedJobs();
 
         $this->assertDroppedWithoutSending();
+    }
+
+    public function test_a_message_is_dropped_when_the_current_address_is_suppressed(): void
+    {
+        $this->queueFor('a@example.com')->update(['email' => 'b@example.com']);
+
+        Contact::from('b@example.com')->forceFill(['unsubscribe_at' => now()])->save();
+
+        $this->runQueuedJobs();
+
+        Mail::assertNothingSent();
+        $this->assertNotNull(Message::sole()->drop_at);
+    }
+
+    public function test_a_message_goes_to_the_current_address_and_marks_its_contact(): void
+    {
+        $this->queueFor('a@example.com')->update(['email' => 'b@example.com']);
+
+        $this->runQueuedJobs();
+
+        Mail::assertSent(NewsletterMail::class, fn (NewsletterMail $mail) => $mail->hasTo('b@example.com'));
+
+        $message = Message::sole();
+
+        $this->assertSame('b@example.com', $message->contact->address);
+
+        $this->post(route('mailer.unsubscribe.store', $message->refId()))->assertOk();
+
+        $this->assertNotNull(Contact::where('address', 'b@example.com')->sole()->unsubscribe_at);
+        $this->assertNull(Contact::where('address', 'a@example.com')->sole()->unsubscribe_at);
+    }
+
+    public function test_the_queued_address_no_longer_counts_once_the_address_changed(): void
+    {
+        $recipient = $this->queueFor('a@example.com');
+
+        Contact::where('address', 'a@example.com')->update(['unsubscribe_at' => now()]);
+
+        $recipient->update(['email' => 'b@example.com']);
+
+        $this->runQueuedJobs();
+
+        Mail::assertSent(NewsletterMail::class, fn (NewsletterMail $mail) => $mail->hasTo('b@example.com'));
+    }
+
+    public function test_a_message_is_dropped_when_the_recipient_has_no_address_when_due(): void
+    {
+        $this->queueFor('a@example.com')->update(['email' => null]);
+
+        $this->runQueuedJobs();
+
+        Mail::assertNothingSent();
+        $this->assertNotNull(Message::sole()->drop_at);
+    }
+
+    public function test_a_recipient_without_an_address_is_not_queued(): void
+    {
+        $this->queueFor(null);
+
+        Bus::assertNotDispatched(SendNewsletter::class);
+        $this->assertSame(0, Message::count());
+    }
+
+    private function queueFor(?string $address): SoftDeletingRecipient
+    {
+        Bus::fake();
+        Mail::fake();
+
+        Mailer::events(Event::make('signed-up', 'Signed up'));
+
+        Newsletter::create([
+            'category' => 'general',
+            'event' => 'signed-up',
+            'is_active' => true,
+            'after_sec' => 0,
+            'subject' => 'Hi',
+            'body' => 'Hello',
+        ]);
+
+        $recipient = SoftDeletingRecipient::create(['email' => $address, 'name' => 'Ada']);
+
+        Mailer::event('signed-up', $recipient);
+
+        return $recipient;
     }
 
     private function queueMessages(): Newsletter
