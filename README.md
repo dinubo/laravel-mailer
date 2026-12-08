@@ -44,8 +44,8 @@ per group (`user`, `admin`, `callback`) in `config/mailer.php`.
 | admin    | `mailer.newsletters.*`, `mailer.newsletters.statistics.*`    |
 | callback | `mailer.callback.postmark`, `mailer.callback.resend`        |
 
-The callback (webhook) routes verify the provider signature when the matching
-secret is configured (see [Webhooks](#webhooks)); the `mailer.middleware.callback`
+The callback (webhook) routes refuse every request (401) until the matching
+secret is set (see [Webhooks](#webhooks)); the `mailer.middleware.callback`
 group is available for any additional middleware.
 
 ### Recipients
@@ -231,9 +231,10 @@ relies on inline styles; it runs no scripts.
 
 ### Webhooks
 
-Bounce/complaint webhooks from Postmark and Resend update delivery state. Set the
-matching secret to enable signature verification (without it, requests are
-accepted and a warning is logged):
+Bounce/complaint webhooks from Postmark and Resend update delivery state. Each
+callback route accepts only requests that carry its provider's secret and refuses
+every request (401) while that secret is unset, so set the secret of each provider
+you use:
 
 ``` dotenv
 # Sent by Postmark as HTTP Basic Auth — set the webhook URL to

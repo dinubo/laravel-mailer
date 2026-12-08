@@ -2,6 +2,8 @@
 
 namespace Dinubo\Mailer\Tests;
 
+use Dinubo\Mailer\Http\Middleware\VerifyPostmarkSignature;
+use Dinubo\Mailer\Http\Middleware\VerifyResendSignature;
 use Dinubo\Mailer\Models\Contact;
 use Dinubo\Mailer\Models\Message;
 use Dinubo\Mailer\Tests\Fixtures\Recipient;
@@ -22,6 +24,8 @@ class BounceCallbackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->withoutMiddleware([VerifyPostmarkSignature::class, VerifyResendSignature::class]);
 
         foreach (['bounced', 'unsubscribed'] as $event) {
             Event::listen("eloquent.$event: " . Recipient::class, function () use ($event) {

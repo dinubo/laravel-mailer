@@ -4,7 +4,6 @@ namespace Dinubo\Mailer\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class VerifyResendSignature
@@ -20,9 +19,7 @@ class VerifyResendSignature
         $secret = config('mailer.resend.webhook_secret');
 
         if (empty($secret)) {
-            Log::warning('Resend webhook accepted without verification: mailer.resend.webhook_secret (MAILER_RESEND_WEBHOOK_SECRET) is not set.');
-
-            return $next($request);
+            abort(401, 'Invalid Svix signature.');
         }
 
         $id = $request->header('svix-id');

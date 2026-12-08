@@ -6,19 +6,19 @@ use Dinubo\Mailer\Http\Middleware\VerifyPostmarkSignature;
 use Dinubo\Mailer\Http\Middleware\VerifyResendSignature;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class WebhookSignatureTest extends TestCase
 {
     // --- Postmark (HTTP Basic Auth) ---
 
-    public function test_postmark_passes_with_a_warning_when_no_secret_configured(): void
+    public function test_postmark_rejects_everything_when_no_secret_configured(): void
     {
-        config(['mailer.postmark.webhook_secret' => null]);
-        Log::shouldReceive('warning')->once();
+        foreach ([null, ''] as $secret) {
+            config(['mailer.postmark.webhook_secret' => $secret]);
 
-        $this->assertTrue($this->runPostmark(Request::create('/', 'POST')));
+            $this->assertRejected(fn () => $this->runPostmark(Request::create('/', 'POST')));
+        }
     }
 
     public function test_postmark_passes_with_the_correct_basic_auth_password(): void
@@ -46,12 +46,13 @@ class WebhookSignatureTest extends TestCase
 
     // --- Resend (Svix signature) ---
 
-    public function test_resend_passes_with_a_warning_when_no_secret_configured(): void
+    public function test_resend_rejects_everything_when_no_secret_configured(): void
     {
-        config(['mailer.resend.webhook_secret' => null]);
-        Log::shouldReceive('warning')->once();
+        foreach ([null, ''] as $secret) {
+            config(['mailer.resend.webhook_secret' => $secret]);
 
-        $this->assertTrue($this->runResend(Request::create('/', 'POST', content: '{}')));
+            $this->assertRejected(fn () => $this->runResend($this->resendRequest('{}', $this->svixHeaders('{}', 'whsec_'))));
+        }
     }
 
     public function test_resend_passes_with_a_valid_signature(): void
@@ -59,7 +60,9 @@ class WebhookSignatureTest extends TestCase
         $secret = 'whsec_' . base64_encode('super-secret-key');
         config(['mailer.resend.webhook_secret' => $secret]);
 
-        $this->assertTrue($this->runResend($this->signedResendRequest('{"type":"email.bounced"}', $secret)));
+        $payload = '{"type":"email.bounced"}';
+
+        $this->assertTrue($this->runResend($this->resendRequest($payload, $this->svixHeaders($payload, $secret))));
     }
 
     public function test_resend_rejects_an_invalid_signature(): void
@@ -96,20 +99,6 @@ class WebhookSignatureTest extends TestCase
         return (new VerifyResendSignature())
             ->handle($request, fn () => new Response('passed'))
             ->getContent() === 'passed';
-    }
-
-    private function signedResendRequest(string $payload, string $secret): Request
-    {
-        $id = 'msg_test';
-        $timestamp = (string) time();
-        $secretBytes = base64_decode(substr($secret, 6));
-        $signature = base64_encode(hash_hmac('sha256', "{$id}.{$timestamp}.{$payload}", $secretBytes, true));
-
-        return $this->resendRequest($payload, [
-            'svix-id' => $id,
-            'svix-timestamp' => $timestamp,
-            'svix-signature' => "v1,{$signature}",
-        ]);
     }
 
     private function resendRequest(string $payload, array $headers = []): Request

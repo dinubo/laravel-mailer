@@ -10,9 +10,9 @@ return [
 
     'store_body' => env('MAILER_STORE_BODY', false),
 
-    // Inbound provider webhook secrets. When set, the matching callback route verifies
-    // the request and rejects mismatches (401); when empty, the request is allowed
-    // through with a logged warning. See the VerifyPostmark/ResendSignature middleware.
+    // Inbound provider webhook secrets. A callback route refuses every request (401)
+    // unless its provider's secret is set and the request carries it. See the
+    // VerifyPostmark/ResendSignature middleware.
     'postmark' => [
         'webhook_secret' => env('MAILER_POSTMARK_WEBHOOK_SECRET'),
     ],
@@ -66,7 +66,7 @@ return [
         ],
 
         // Applied to inbound provider webhooks (Postmark/Resend). Left empty so
-        // external POSTs aren't blocked by CSRF; add signature verification here.
+        // external POSTs aren't blocked by CSRF.
         'callback' => [
             //
         ],

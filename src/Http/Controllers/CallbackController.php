@@ -12,7 +12,7 @@ class CallbackController extends Controller
     {
         switch ($request->RecordType) {
             case 'Bounce':
-                $message = Message::where('message_id', $request->MessageID)->first();
+                $message = $this->message($request->input('MessageID'));
 
                 if ($message && $request->Type === 'Unsubscribe' && ! $request->boolean('Inactive')) {
                     $message->unsubscribe(offline: true);
@@ -23,7 +23,7 @@ class CallbackController extends Controller
                 break;
 
             case 'SpamComplaint':
-                $message = Message::where('message_id', $request->MessageID)->first();
+                $message = $this->message($request->input('MessageID'));
                 $message && $message->spam();
 
                 break;
@@ -36,18 +36,23 @@ class CallbackController extends Controller
     {
         switch ($request->type) {
             case 'email.bounced':
-                $message = Message::where('message_id', $request->data['email_id'])->first();
+                $message = $this->message($request->input('data.email_id'));
                 $message && $message->bounce(hard: $request->input('data.bounce.type') === 'Permanent');
 
                 break;
 
             case 'email.complained':
-                $message = Message::where('message_id', $request->data['email_id'])->first();
+                $message = $this->message($request->input('data.email_id'));
                 $message && $message->spam();
 
                 break;
         }
 
         return response()->json(['message' => 'OK']);
+    }
+
+    protected function message(mixed $id): ?Message
+    {
+        return is_string($id) && $id !== '' ? Message::where('message_id', $id)->first() : null;
     }
 }

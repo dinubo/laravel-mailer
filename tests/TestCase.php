@@ -39,4 +39,20 @@ abstract class TestCase extends Orchestra
             'prefix' => '',
         ]);
     }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function svixHeaders(string $payload, string $secret): array
+    {
+        $id = 'msg_test';
+        $timestamp = (string) time();
+        $signature = base64_encode(hash_hmac('sha256', "{$id}.{$timestamp}.{$payload}", base64_decode(substr($secret, 6)), true));
+
+        return [
+            'svix-id' => $id,
+            'svix-timestamp' => $timestamp,
+            'svix-signature' => "v1,{$signature}",
+        ];
+    }
 }

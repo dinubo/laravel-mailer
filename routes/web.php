@@ -30,10 +30,6 @@ Route::name('mailer.')->group(function () {
         Route::resource('/newsletters', NewsletterController::class);
     });
 
-    // Inbound provider webhooks. Each route verifies the provider signature/credentials
-    // (Postmark Basic Auth, Resend/Svix HMAC) when the matching secret is configured;
-    // otherwise the request is allowed through with a logged warning. The shared
-    // `callback` middleware group remains available for any additional host middleware.
     Route::middleware(config('mailer.middleware.callback', []))->group(function () {
         Route::post('/callback/postmark', [CallbackController::class, 'postmark'])
             ->middleware(VerifyPostmarkSignature::class)
