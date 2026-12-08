@@ -11,6 +11,7 @@ use Dinubo\Mailer\Http\Controllers\TrackingOpenController;
 use Dinubo\Mailer\Http\Controllers\UnsubscribeController;
 use Dinubo\Mailer\Http\Middleware\VerifyPostmarkSignature;
 use Dinubo\Mailer\Http\Middleware\VerifyResendSignature;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 
 Route::name('mailer.')->group(function () {
@@ -19,7 +20,7 @@ Route::name('mailer.')->group(function () {
         Route::get('/open/{refId}.png', TrackingOpenController::class)->name('open');
         Route::get('/click/{refId}/{key?}', TrackingClickController::class)->name('click');
         Route::get('/unsubscribe/{refId}', [UnsubscribeController::class, 'show'])->name('unsubscribe');
-        Route::post('/unsubscribe/{refId}', [UnsubscribeController::class, 'store'])->withoutMiddleware(VerifyCsrfToken::class)->name('unsubscribe.store');
+        Route::post('/unsubscribe/{refId}', [UnsubscribeController::class, 'store'])->withoutMiddleware([VerifyCsrfToken::class, PreventRequestForgery::class])->name('unsubscribe.store');
     });
 
     Route::middleware(config('mailer.middleware.admin', []))->group(function () {
