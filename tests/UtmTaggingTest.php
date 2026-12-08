@@ -28,7 +28,7 @@ class UtmTaggingTest extends TestCase
         return $message;
     }
 
-    private function query(string $url): array
+    private function utmQuery(string $url): array
     {
         parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
 
@@ -39,7 +39,7 @@ class UtmTaggingTest extends TestCase
     {
         $message = $this->message();
 
-        $query = $this->query($message->utmUrl('https://example.com/page'));
+        $query = $this->utmQuery($message->utmUrl('https://example.com/page'));
 
         $this->assertSame('newsletter', $query['utm_source']);
         $this->assertSame('email', $query['utm_medium']);
@@ -52,7 +52,7 @@ class UtmTaggingTest extends TestCase
     {
         $message = $this->message(['category' => null]);
 
-        $query = $this->query($message->utmUrl('https://example.com/page'));
+        $query = $this->utmQuery($message->utmUrl('https://example.com/page'));
 
         $expected = 'newsletter-' . $message->mailable->getKey();
 
@@ -64,7 +64,7 @@ class UtmTaggingTest extends TestCase
     {
         $message = $this->message();
 
-        $query = $this->query($message->utmUrl('https://example.com/page?utm_source=manual&ref=42'));
+        $query = $this->utmQuery($message->utmUrl('https://example.com/page?utm_source=manual&ref=42'));
 
         $this->assertSame('manual', $query['utm_source']);
         $this->assertSame('42', $query['ref']);
