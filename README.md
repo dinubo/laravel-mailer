@@ -292,9 +292,15 @@ and your sending provider's DKIM signature covers both headers.
 
 When click tracking is on (`mailer.communication.enable_click_tracking`, on by
 default; `mailer.transactional.enable_click_tracking`, off by default), every
-`http(s)` link in a mail's HTML body is replaced by a redirect through
-`mailer.click`, and the original URL is stored in the message's `links` column so
-the redirect can find it. UTM tags are added at click time when `enable_utm` is on.
+`http(s)` link and every link to a path on your site (`/share/abc`) in a mail's
+HTML body is replaced by a redirect through `mailer.click`, and the link is stored
+in the message's `links` column so the redirect can find it. A link to your app's
+own address (`url('')`) is stored as its path, and the redirect sends a path to
+that path on your app. UTM tags are added at click time when `enable_utm` is on.
+
+With click tracking off, a path link gets your app's full address instead, in
+every mail, with UTM tags when `enable_utm` is on. `mailto:`, `tel:`, `#…` and
+`//…` links are left as they are, and so is the rest of the HTML.
 
 These URLs are stored in clear for as long as the message row exists, and the
 package never deletes messages. A link that works as a credential, such as a

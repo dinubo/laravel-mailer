@@ -93,7 +93,7 @@ class ProcessOutgoingMessage
             $receivable
         );
 
-        $this->message = $contact->messages()->make([]);
+        $this->message = $contact->messages()->make(['is_transactional' => $this->type === 'transactional']);
 
         $this->message->setCategory($this->getCategory())
             ->setReceivable($receivable)
@@ -279,60 +279,49 @@ class ProcessOutgoingMessage
 
     private function processLinks()
     {
-        $clickTracking = (bool) config('mailer.' . $this->type . '.enable_click_tracking');
-        $utm = (bool) config('mailer.' . $this->type . '.enable_utm');
+        $html = $this->mail->getHtmlBody();
 
-        if (!$clickTracking && !$utm) {
+        if ($html === null) {
             return;
         }
 
+        $clickTracking = (bool) config('mailer.' . $this->type . '.enable_click_tracking');
+        $root = url('');
+        $keys = [];
+
         try {
-            $html = $this->mail->getHtmlBody();
+            $html = preg_replace_callback('~(<a\s(?:[^>]*?\s)?href\s*=\s*)(["\'])(.*?)\2~is', function ($match) use ($clickTracking, $root, &$keys) {
+                $href = html_entity_decode($match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $path = preg_match('~^/(?!/)~', $href) === 1;
 
-            if ($html === null) {
-                return;
-            }
-
-            $dom = new \DOMDocument;
-
-            $dom->loadHTML($html);
-
-            // Tracking key per original URL, so repeated links share one key.
-            $keys = [];
-
-            foreach ($dom->getElementsByTagName('a') as $tag) {
-                $href = $tag->getAttribute('href');
-
-                // Only touch real http(s) links — leave mailto:, tel:, anchors and the
-                // unsubscribe placeholder exactly as authored.
-                if ($href === '%unsubscribe-link%' || !preg_match('#^https?://#i', $href)) {
-                    continue;
+                if (! $path && ! preg_match('~^https?://~i', $href)) {
+                    return $match[0];
                 }
 
                 if ($clickTracking) {
-                    // Point the link at our redirect; the original URL is stored below and
-                    // gets its UTM tags appended when the click is resolved.
-                    $key = $keys[$href] ??= Str::uuid()->toString();
-
-                    $tag->setAttribute('href', route('mailer.click', [
-                        'refId' => $this->refId(),
-                        'key' => Mailer::toPlainId($key),
-                    ]));
+                    $stored = str_starts_with($href, $root . '/') ? substr($href, strlen($root)) : $href;
+                    $key = $keys[$stored] ??= Str::uuid()->toString();
+                    $url = route('mailer.click', ['refId' => $this->refId(), 'key' => Mailer::toPlainId($key)]);
                 } else {
-                    // No redirect to carry them, so tag the link itself.
-                    $tag->setAttribute('href', $this->message()->utmUrl($href));
+                    $url = $this->message()->utmUrl($path ? $root . $href : $href);
                 }
-            }
 
-            if ($clickTracking) {
-                // Store as key => original URL, the direction the click controller looks up.
-                $this->message()->links = array_flip($keys);
-            }
-
-            $this->mail->html($dom->saveHTML(), $this->mail->getHtmlCharset());
-
+                return $match[1] . $match[2] . e($url) . $match[2];
+            }, $html);
         } catch (\Throwable) {
-            // Link processing is best-effort — a parsing failure here must never block the send.
+            // Link processing is best-effort — a failure here must never block the send.
+            return;
         }
+
+        if ($html === null) {
+            return;
+        }
+
+        if ($clickTracking) {
+            // Store as key => original URL, the direction the click controller looks up.
+            $this->message()->links = array_flip($keys);
+        }
+
+        $this->mail->html($html, $this->mail->getHtmlCharset());
     }
 }

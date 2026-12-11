@@ -95,7 +95,7 @@ class Message extends Model
     {
         $type = $this->is_transactional ? 'transactional' : 'communication';
 
-        if (! config('mailer.' . $type . '.enable_utm') || ! preg_match('#^https?://#i', $url)) {
+        if (! config('mailer.' . $type . '.enable_utm') || ! preg_match('#^(https?://|/(?!/))#i', $url)) {
             return $url;
         }
 

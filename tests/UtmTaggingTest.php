@@ -85,9 +85,18 @@ class UtmTaggingTest extends TestCase
     {
         $message = $this->message();
 
-        foreach (['mailto:hi@example.com', 'tel:+15551234', '#top', '/relative', ''] as $url) {
+        foreach (['mailto:hi@example.com', 'tel:+15551234', '#top', '//example.com/x', 'relative', ''] as $url) {
             $this->assertSame($url, $message->utmUrl($url));
         }
+    }
+
+    public function test_it_tags_a_path_on_the_site(): void
+    {
+        $url = $this->message()->utmUrl('/share/abc?ref=42');
+
+        $this->assertStringStartsWith('/share/abc?', $url);
+        $this->assertSame('newsletter', $this->utmQuery($url)['utm_source']);
+        $this->assertSame('42', $this->utmQuery($url)['ref']);
     }
 
     public function test_it_skips_tagging_when_disabled_for_the_type(): void
